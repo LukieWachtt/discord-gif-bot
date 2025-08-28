@@ -4,20 +4,20 @@ from PIL import Image
 import os
 import uuid
 import asyncio
-from dotenv import load_dotenv
+from flask import Flask
 
-load_dotenv()  # load .env file
-TOKEN = os.getenv("DISCORD_BOT_TOKEN")
-
+app = Flask(__name__)
 intents = discord.Intents.default()
 intents.message_content = True
 bot = commands.Bot(command_prefix="jadiin ", intents=intents)
 
+@app.route('/')
+def home():
+    return 'Bot is running!'
 
 @bot.event
 async def on_ready():
     print(f'✅ Logged in as {bot.user}')
-
 
 @bot.command()
 async def gif(ctx):
@@ -44,8 +44,16 @@ async def gif(ctx):
     await ctx.send(file=discord.File(gif_path))
 
     # Clean up temp files
-    os.remove(img_path)
-    os.remove(gif_path)
+    try:
+        os.remove(img_path)
+        os.remove(gif_path)
+    except FileNotFoundError:
+        pass  # Handle case where files are already deleted
 
+async def start_bot():
+    await bot.start(os.getenv("DISCORD_BOT_TOKEN"))
 
-bot.run(TOKEN)
+if __name__ == '__main__':
+    loop = asyncio.get_event_loop()
+    loop.create_task(start_bot())
+    app.run(host='0.0.0.0', port=8080)
